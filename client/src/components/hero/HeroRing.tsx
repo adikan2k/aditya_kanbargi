@@ -12,36 +12,54 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import { ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import slAirline from "@assets/ring/sherlog-airline.webp";
+import slHome from "@assets/ring/sherlog-home.webp";
+import tcHome from "@assets/ring/telecompass-home.webp";
 import llHome from "@assets/ring/labellens-home.webp";
-import llAsk from "@assets/ring/labellens-ask.webp";
-import llDashboard from "@assets/ring/labellens-dashboard.webp";
-import llProduct from "@assets/ring/labellens-product.webp";
 import evAudit from "@assets/ring/evidentia-audit.webp";
 import evResearch from "@assets/ring/evidentia-research.webp";
-import evEvals from "@assets/ring/evidentia-evals.webp";
-import ogLab from "@assets/ring/orbitglass-lab.webp";
-import ogTrace from "@assets/ring/orbitglass-trace.webp";
-import lumina from "@assets/ring/lumina.webp";
-import riskmetric from "@assets/ring/riskmetric.webp";
-import nutrimap from "@assets/ring/nutrimap.webp";
-import tcCheck from "@assets/ring/telecompass-check.webp";
 import evSearch from "@assets/ring/evidentia-search-evals.webp";
+import ogLab from "@assets/ring/orbitglass-lab.webp";
+import lumina from "@assets/ring/lumina.webp";
+import nutrimap from "@assets/ring/nutrimap.webp";
+import saas from "@assets/ring/saas-dashboards.webp";
 import { featured } from "@/content/featured";
 import { Cite } from "../cite/Cite";
 import { scrollToId, useFinePointer } from "@/lib/motion";
 import { FitName, HeroActions, LINE, TITLE } from "./shared";
 
-/** `anchor` is where a click lands: the project's own section, or the index of earlier projects. */
+interface Project {
+  /** Where a click lands on this page: the project's own section, or the index of earlier projects. */
+  anchor?: string;
+  /** A project with no section on this page opens its live site or code instead. */
+  href?: string;
+  name: string;
+  line: string;
+  glow: string;
+}
+
 const PROJECTS = {
+  sherlog: { href: "https://sherlog-xi.vercel.app", name: "Sherlog", line: "An on-call analyst agent: when a number moves, it finds out why", glow: "40 90% 22%" },
   labellens: { anchor: "labellens", name: "LabelLens", line: "A million US food labels, made searchable", glow: "16 76% 30%" },
   evidentia: { anchor: "evidentia", name: "Evidentia", line: "Researches a question, and audits AI answers", glow: "222 72% 34%" },
   orbitglass: { anchor: "orbitglass", name: "OrbitGlass", line: "Why language models get stuck in loops", glow: "128 40% 21%" },
   lumina: { anchor: "index", name: "Lumina", line: "US grid demand and what renewables cost", glow: "190 72% 24%" },
-  riskmetric: { anchor: "index", name: "RiskMetric", line: "Fraud detection with spatial and temporal risk", glow: "352 62% 28%" },
   nutrimap: { anchor: "index", name: "NutriMap", line: "Food deserts and grocery inflation", glow: "30 82% 27%" },
   telecompass: { anchor: "index", name: "TeleCompass", line: "Is this telehealth visit allowed, and will it be paid?", glow: "174 52% 20%" },
-} as const;
+  saas: {
+    href: "https://github.com/adikan2k/SaaS-Financial-Performance-Revenue-Analytics-Dashboard-",
+    name: "SaaS revenue analytics",
+    line: "ARR, retention and P&L dashboards in Power BI",
+    glow: "300 30% 24%",
+  },
+} satisfies Record<string, Project>;
+
+/** Go to a project: its section on this page, or its own site in a new tab. */
+function openProject(p: Project) {
+  if (p.anchor) scrollToId(p.anchor);
+  else if (p.href) window.open(p.href, "_blank", "noopener,noreferrer");
+}
 
 interface Screen {
   project: keyof typeof PROJECTS;
@@ -55,30 +73,52 @@ interface Screen {
   alt: string;
   /** Height over width of the capture: the screen in front scrolls through it. */
   tall: number;
+  /** Seconds the scroll down the page takes, for a long page that should go slower than the usual 1.5 s. */
+  pan?: number;
+  /** How long the ring holds on this screen, in ms, when longer than STEP_MS. */
+  hold?: number;
 }
 
 const LL = "labellens-beige.vercel.app";
 const EV = "evidentia-green.vercel.app";
 const OG = "adikan2k.github.io/orbitglass";
 const TC = "telecompass.vercel.app";
+const SL = "sherlog-xi.vercel.app";
 
-// Fourteen screens, one per place on the ring: one from each of the seven projects first,
-// then more pages from the main ones. Neighbours are always different projects.
+// Twelve screens, one per place on the ring. Neighbours are always different projects.
 const SCREENS: Screen[] = [
+  {
+    project: "sherlog",
+    view: "Live airline replay",
+    bar: `${SL}/airline`,
+    site: true,
+    src: slAirline,
+    alt: "Sherlog's live airline replay on 27 December 2022, when Southwest alone pushed the cancellation rate to 17.2%: the cancellation-rate chart, the day's log and what Sherlog did",
+    tall: 1.33,
+    pan: 3,
+    hold: 4000,
+  },
+  {
+    project: "telecompass",
+    view: "Medicaid, live video",
+    bar: TC,
+    site: true,
+    src: tcHome,
+    alt: "TeleCompass map of whether Medicaid pays for a mental-health visit by live video, state by state, and a visit checked against the law",
+    tall: 1.9318,
+    pan: 3.6,
+    hold: 4600,
+  },
   { project: "labellens", view: "Home and search", bar: LL, site: true, src: llHome, alt: "LabelLens home page with product search", tall: 1.5455 },
-  { project: "telecompass", view: "Visit check", bar: TC, site: true, src: tcCheck, alt: "TeleCompass checking whether a telehealth visit is allowed and paid, with the law behind each answer", tall: 1.7364 },
-  { project: "evidentia", view: "Auditing an answer", bar: EV, site: true, src: evAudit, alt: "Evidentia auditing an AI answer sentence by sentence", tall: 1.7364 },
-  { project: "orbitglass", view: "The lab", bar: OG, site: true, src: ogLab, alt: "OrbitGlass lab home", tall: 1.1055 },
-  { project: "lumina", view: "Looker Studio dashboards", bar: "Lumina · Looker Studio", site: false, src: lumina, alt: "Lumina dashboards of US grid demand and renewable prices", tall: 1.6964 },
-  { project: "riskmetric", view: "Streamlit app", bar: "RiskMetric · Streamlit", site: false, src: riskmetric, alt: "RiskMetric fraud detection app with a triage queue", tall: 1.4818 },
-  { project: "nutrimap", view: "Power BI report", bar: "NutriMap · Power BI", site: false, src: nutrimap, alt: "NutriMap report on food deserts and grocery prices", tall: 1.6882 },
-  { project: "labellens", view: "Ask agent", bar: `${LL}/ask`, site: true, src: llAsk, alt: "LabelLens ask agent answering a question step by step", tall: 1.15 },
   { project: "evidentia", view: "Research agent", bar: `${EV}/research`, site: true, src: evResearch, alt: "Evidentia research run with a quote for every claim", tall: 1.7364 },
-  { project: "labellens", view: "Dashboard", bar: `${LL}/dashboard`, site: true, src: llDashboard, alt: "LabelLens dashboard of the US label landscape", tall: 1.2409 },
+  { project: "nutrimap", view: "Power BI report", bar: "NutriMap · Power BI", site: false, src: nutrimap, alt: "NutriMap report on food deserts and grocery prices", tall: 1.6882 },
   { project: "evidentia", view: "Search evals", bar: `${EV}/evals`, site: true, src: evSearch, alt: "Evidentia search evals: which search works, questions the pages cannot answer, and the recall at k chart", tall: 1.5273 },
-  { project: "orbitglass", view: "Experiments", bar: `${OG}/#lab`, site: true, src: ogTrace, alt: "OrbitGlass experiments: repetition atlas, logistic map and toy transformer", tall: 1.5973 },
-  { project: "labellens", view: "A product page", bar: `${LL}/product`, site: true, src: llProduct, alt: "LabelLens product page for a breakfast cereal", tall: 1.4082 },
-  { project: "evidentia", view: "Evals", bar: `${EV}/evals`, site: true, src: evEvals, alt: "Evidentia evaluation results", tall: 1.7364 },
+  { project: "orbitglass", view: "The lab", bar: OG, site: true, src: ogLab, alt: "OrbitGlass lab home", tall: 1.1055 },
+  { project: "evidentia", view: "Auditing an answer", bar: EV, site: true, src: evAudit, alt: "Evidentia auditing an AI answer sentence by sentence", tall: 1.7364 },
+  { project: "saas", view: "Power BI dashboards", bar: "SaaS revenue · Power BI", site: false, src: saas, alt: "Power BI dashboards of SaaS revenue, customer retention and profit and loss", tall: 1.6964 },
+  { project: "lumina", view: "Looker Studio dashboards", bar: "Lumina · Looker Studio", site: false, src: lumina, alt: "Lumina dashboards of US grid demand and renewable prices", tall: 1.6964 },
+  { project: "sherlog", view: "A number moves", bar: SL, site: true, src: slHome, alt: "Sherlog finding why weekly orders fell 47.3%, with the weekly orders chart", tall: 1.0455 },
+  { project: "nutrimap", view: "Power BI report", bar: "NutriMap · Power BI", site: false, src: nutrimap, alt: "NutriMap report on food deserts and grocery prices", tall: 1.6882 },
 ];
 const CARDS = SCREENS;
 const COUNT = CARDS.length;
@@ -87,7 +127,7 @@ const BAR = 30;
 /** Height over width of a screen on the ring. */
 const ASPECT = 0.56;
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
-/** The ring moves on every STEP_MS: all seven projects in about 14 s, all 14 screens in about 28 s. */
+/** The ring moves on every STEP_MS, or a screen's own `hold`: all twelve screens in about 28 s. */
 const STEP_MS = 2000;
 const TURN_S = 0.65;
 /** After someone drags or clicks, the ring waits this long before moving on by itself. */
@@ -204,7 +244,7 @@ export default function HeroRing() {
   useAnimationFrame(() => {
     if (reduced || drag.current.active || inspecting) return;
     const now = performance.now();
-    if (now - lastTouch.current < RESUME_MS || now - lastStep.current < STEP_MS) return;
+    if (now - lastTouch.current < RESUME_MS || now - lastStep.current < (CARDS[front].hold ?? STEP_MS)) return;
     lastStep.current = now;
     settle(Math.round(rot.get() / STEP) * STEP - STEP, true);
   });
@@ -268,7 +308,7 @@ export default function HeroRing() {
   };
 
   const card = CARDS[front];
-  const project = PROJECTS[card.project];
+  const project: Project = PROJECTS[card.project];
   const paper = featured.find((p) => p.id === card.project);
   const glowMask = "radial-gradient(58% 46% at 50% 32%, black, transparent 74%)";
 
@@ -311,7 +351,7 @@ export default function HeroRing() {
                 eager={i < 2 || i === COUNT - 1}
                 onPick={() => {
                   if (drag.current.moved) return;
-                  if (i === front) scrollToId(PROJECTS[c.project].anchor);
+                  if (i === front) openProject(PROJECTS[c.project]);
                   else bringToFront(i);
                 }}
               />
@@ -342,18 +382,26 @@ export default function HeroRing() {
             transition={{ duration: 0.3 }}
             className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5 font-sans"
           >
-            <a
-              href={`#${project.anchor}`}
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToId(project.anchor);
-              }}
-              className="group flex items-baseline gap-2"
-            >
-              <span className="display text-[24px] md:text-[30px]">{project.name}</span>
-              <ArrowDown className="h-4 w-4 shrink-0 translate-y-0.5 text-cite transition-transform duration-200 group-hover:translate-y-1.5" aria-hidden="true" />
-              <span className="sr-only">Go to this project</span>
-            </a>
+            {project.anchor ? (
+              <a
+                href={`#${project.anchor}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  openProject(project);
+                }}
+                className="group flex items-baseline gap-2"
+              >
+                <span className="display text-[24px] md:text-[30px]">{project.name}</span>
+                <ArrowDown className="h-4 w-4 shrink-0 translate-y-0.5 text-cite transition-transform duration-200 group-hover:translate-y-1.5" aria-hidden="true" />
+                <span className="sr-only">Go to this project</span>
+              </a>
+            ) : (
+              <a href={project.href} target="_blank" rel="noopener noreferrer" className="group flex items-baseline gap-2">
+                <span className="display text-[24px] md:text-[30px]">{project.name}</span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-cite transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                <span className="sr-only">Open this project in a new tab</span>
+              </a>
+            )}
             <span className="rounded-full border border-border px-2.5 py-0.5 text-[13px] font-semibold text-foreground/80 md:text-[14px]">{card.view}</span>
             <span className="hidden text-[16px] text-foreground/80 md:inline md:text-[17px]">{project.line}</span>
             {paper && (
@@ -455,7 +503,7 @@ function RingCard({ index, rot, size, screen, isFront, live, paused, glare, eage
               ["--pan-time" as string]: `${Math.max(5, travel / 62)}s`,
               // In front: a quick flick down the page while it holds. Elsewhere: back to the top.
               transform: live && travel > 0 ? `translateY(${-travel}px)` : "translateY(0)",
-              transition: live ? "transform 1.5s cubic-bezier(0.45, 0, 0.25, 1) 0.25s" : "transform 0.5s cubic-bezier(0.45, 0, 0.55, 1)",
+              transition: live ? `transform ${screen.pan ?? 1.5}s cubic-bezier(0.45, 0, 0.25, 1) 0.25s` : "transform 0.5s cubic-bezier(0.45, 0, 0.55, 1)",
             }}
           />
         </div>
