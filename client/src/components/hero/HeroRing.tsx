@@ -154,6 +154,8 @@ export default function HeroRing() {
   const [taught, setTaught] = useState(false);
   const [hovering, setHovering] = useState(false);
   const [dragging, setDragging] = useState(false);
+  // The ring has swung into place on open: until then no screen scrolls, so the first one starts at its top.
+  const [arrived, setArrived] = useState(false);
   // Someone is moving the pointer over the ring: it stops until the pointer rests for 2 s.
   const [inspecting, setInspecting] = useState(false);
   const inspectTimer = useRef<number>();
@@ -204,6 +206,7 @@ export default function HeroRing() {
 
   const settle = (target: number, slow = false) => {
     stop.current?.stop();
+    setArrived(true);
     stop.current = animate(
       rot,
       Math.round(target / STEP) * STEP,
@@ -222,10 +225,11 @@ export default function HeroRing() {
   // On open the ring swings round into place.
   useEffect(() => {
     if (reduced) return;
-    // The first screen holds a little longer while the ring swings in.
-    lastStep.current = performance.now() + 900;
+    // The first screen waits for the ring to swing in before it scrolls, and holds that much longer.
+    lastStep.current = performance.now() + 1400;
     const a = animate(intro, 1, { duration: 1.2, ease: EASE_OUT });
     const b = animate(rot, 0, { duration: 1.4, ease: EASE_OUT });
+    b.then(() => setArrived(true));
     stop.current = b;
     return () => {
       a.stop();
@@ -345,7 +349,7 @@ export default function HeroRing() {
                 size={size}
                 screen={c}
                 isFront={i === front}
-                live={i === front && !dragging && !reduced}
+                live={i === front && !dragging && !reduced && arrived}
                 paused={inspecting}
                 glare={i === front && hovering && fine}
                 eager={i < 2 || i === COUNT - 1}
